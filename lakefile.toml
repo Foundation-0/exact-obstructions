@@ -1,0 +1,22 @@
+name = "exact_obstructions"
+version = "1.0.0"
+defaultTargets = ["ExactMatrix", "SchurEig", "Chirality", "Sos2Sat"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "ExactMatrix"
+roots = ["ExactObstructions.ExactMatrix"]
+
+[[lean_lib]]
+name = "SchurEig"
+roots = ["ExactObstructions.SchurEig"]
+
+[[lean_lib]]
+name = "Chirality"
+roots = ["ExactObstructions.Chirality"]
+
+[[lean_lib]]
+name = "Sos2Sat"
+roots = ["ExactObstructions.Sos2Sat"]
