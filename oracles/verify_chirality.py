@@ -137,6 +137,45 @@ def part_embeddings():
           len(set(sg)) == 120 and all(imul(zip(*m), m) == unit and det(m) == 1 for m in sg))
 
 
+def reduce_mod(a, p):
+    return tuple(tuple(x % p for x in row) for row in a)
+
+
+def faithful_sl4(images, p):
+    return (len(set(images)) == 120 and all(det(a) % p == 1 for a in images)
+            and all(reduce_mod(imul(a, b), p) == images[INDEX[compose(g, h)]]
+                    for g, a in zip(PERMS, images) for h, b in zip(PERMS, images)))
+
+
+def part_fields():
+    std = [standard(g) for g in PERMS]
+    form = [[int(i == j) + 1 for j in range(4)] for i in range(4)]
+    check("Gram determinant and radical", det(form) == 5 and
+          all((all(x % 5 == 0 for x in app(form, v))) == (len(set(v)) == 1)
+              for v in product(range(5), repeat=4)))
+    check("characteristic two", faithful_sl4([reduce_mod(a, 2) for a in std], 2),
+          "120 images, 14400 products, sign always one")
+    c = tuple((i + 1) % 5 for i in range(5))
+    f = tuple((2*i) % 5 for i in range(5))
+    group = {tuple((a*i + b) % 5 for i in range(5)) for a in range(1, 5) for b in range(5)}
+    check("characteristic three", len({reduce_mod(standard(g), 3) for g in group}) == 20
+          and compose(f, c) == compose(c, compose(c, f)) and det(standard(f)) % 3 == 2
+          and all(det(standard(g)) % 3 == parity(g) % 3 for g in PERMS))
+    # Eliminate the fourth basis vector using b0 + b1 + b2 + b3 = 0.
+    lifted = []
+    for g, a in zip(PERMS, std):
+        b = [[a[i][j] - a[3][j] for j in range(3)] + [0] for i in range(3)]
+        lifted.append(reduce_mod(b + [[0, 0, 0, parity(g)]], 5))
+    check("characteristic five", faithful_sl4(lifted, 5)
+          and all(all(sum(row) % 5 == 1 for row in a) for a in std),
+          "120 images, 14400 products, quotient plus sign")
+    u = lifted[INDEX[c]]
+    n = [[u[i][j] - int(i == j) for j in range(3)] for i in range(3)]
+    n2 = imul(n, n)
+    check("unipotent quotient", any(x % 5 for row in n2 for x in row)
+          and all(x % 5 == 0 for row in imul(n, n2) for x in row))
+
+
 def part_golden():
     """The orthonormal basis over Q(sqrt 5), with numbers stored as pairs."""
 
@@ -195,7 +234,7 @@ def part_characters():
 
 
 def main():
-    for part in (part_embeddings, part_golden, part_characters):
+    for part in (part_embeddings, part_fields, part_golden, part_characters):
         part()
     print(f"{sum(RESULTS)} of {len(RESULTS)} checks passed")
     return 0 if all(RESULTS) else 1

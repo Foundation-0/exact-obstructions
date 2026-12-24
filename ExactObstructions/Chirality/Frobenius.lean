@@ -2,7 +2,7 @@ import ExactObstructions.Chirality.CharPoly
 
 /-!
 The heart of the obstruction. If `C` has order five, `F⁴ = 1` and `F C = C² F` for four by four
-matrices over a field of characteristic zero, then `det F = -1`. Only traces are used.
+matrices over a field where 2 and 5 are nonzero, then `det F = -1`. Only traces are used.
 -/
 
 namespace ExactObstructions.Chirality
@@ -42,7 +42,8 @@ theorem cayley_hamilton_trace (A X : Mat K 4 4) :
 
 end Ring
 
-variable {K : Type} [Field K] [IsCharP K 0]
+variable {K : Type} [Field K] (two : (2 : K) ≠ 0) (five : (5 : K) ≠ 0)
+include five
 
 /-- A matrix of order five in dimension four with these traces is the identity. -/
 theorem eq_one_of_trace_four {C : Mat K 4 4} (hC : C * (C * (C * (C * C))) = 1) (ht : trace C = 4)
@@ -59,6 +60,7 @@ theorem eq_one_of_trace_four {C : Mat K 4 4} (hC : C * (C * (C * (C * C))) = 1) 
   simp only [sub_apply, add_apply, scale_apply] at e0 e1 e2 e3
   grind
 
+include two
 /-- **Key lemma.** Four by four matrices with `C⁵ = 1`, `F⁴ = 1` and `F C = C² F`: either `C = 1`, or
 `F` reverses orientation. -/
 theorem frobenius_det {C F : Mat K 4 4} (hC : C * (C * (C * (C * C))) = 1)
@@ -92,7 +94,7 @@ theorem frobenius_det {C F : Mat K 4 4} (hC : C * (C * (C * (C * C))) = 1)
     have : (trace C - 4) * (trace C + 1) = 0 := by grind
     grind
   rcases hcase with ht | ht
-  · exact absurd (eq_one_of_trace_four hC ht (by grind) (by grind) hd) hne
+  · exact absurd (eq_one_of_trace_four five hC ht (by grind) (by grind) hd) hne
   -- otherwise `1 + C + C² + C³ + C⁴ = 0`, and the powers of `F` have trace zero
   have h2 : minorSum2 C = 1 := by grind
   have key (G : Mat K 4 4) (h1 : trace (C * G) = trace G) (h2' : trace (C * (C * G)) = trace G)
