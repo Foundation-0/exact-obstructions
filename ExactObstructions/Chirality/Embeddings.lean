@@ -200,7 +200,7 @@ theorem Frame.injective (h : Frame L B w) {a b : Perm 5} (e : h.rep a = h.rep b)
 
 /-- Its determinant is the sign: even permutations keep orientation and odd ones reverse it. -/
 theorem Frame.det_rep [IsCharP K 0] (h : Frame L B w) (g : Perm 5) : det (h.rep g) = sgn K g := by
-  rcases s5_dim_four_dichotomy h.rep with e | e
+  rcases s5_dim_four_dichotomy (by grind) (by grind) h.rep with e | e
   · have := congrArg (fun p : Perm 5 => p 0) (h.kernel _ (e fiveCycle fiveCycle_even))
     exact absurd this (by decide)
   · exact e g

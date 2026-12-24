@@ -2,7 +2,7 @@ import ExactObstructions.Chirality.Frobenius
 import ExactObstructions.Chirality.Perm
 
 /-!
-Every four dimensional matrix representation of `S₅` over a field of characteristic zero either sends
+Every four dimensional matrix representation of `S₅` over a field where 2 and 5 are nonzero either sends
 all even permutations to the identity, or has determinant equal to the sign.
 -/
 
@@ -80,10 +80,11 @@ theorem det_of_parity (g : Perm 5) : det (φ g) = if Even g then 1 else det (φ 
 
 end Ring
 
-variable {K : Type} [Field K] [IsCharP K 0]
+variable {K : Type} [Field K] (two : (2 : K) ≠ 0) (five : (5 : K) ≠ 0)
+include two five
 
-/-- **Dichotomy.** A representation of `S₅` by four by four matrices over a field of characteristic
-zero is trivial on `A₅`, or its determinant is the sign of the permutation. -/
+/-- **Dichotomy.** A representation of `S₅` by four by four matrices over a field where
+2 and 5 are nonzero is trivial on `A₅`, or its determinant is the sign of the permutation. -/
 theorem s5_dim_four_dichotomy (φ : Rep K 5 4) :
     (∀ g, Even g → φ g = 1) ∨ (∀ g, det (φ g) = sgn K g) := by
   by_cases h : φ fiveCycle = 1
@@ -97,7 +98,7 @@ theorem s5_dim_four_dichotomy (φ : Rep K 5 4) :
     have hF := congrArg φ.toFun hF
     have hFC := congrArg φ.toFun hFC
     simp only [φ.map_mul, φ.map_one] at hC hF hFC
-    have hdet := frobenius_det hC hF hFC h
+    have hdet := frobenius_det two five hC hF hFC h
     rw [det_of_parity φ, ite_eq_right fourCycle_odd] at hdet
     intro g
     rw [det_of_parity φ, hdet]; rfl
@@ -106,7 +107,7 @@ theorem s5_dim_four_dichotomy (φ : Rep K 5 4) :
 every even permutation to the identity. No invariant form and no choice of basis is assumed. -/
 theorem s5_hom_sl4_kills_a5 (φ : Rep K 5 4) (hdet : ∀ g, det (φ g) = 1) :
     ∀ g, Even g → φ g = 1 := by
-  rcases s5_dim_four_dichotomy φ with h | h
+  rcases s5_dim_four_dichotomy two five φ with h | h
   · exact h
   · have h1 := h fourCycle
     rw [hdet, sgn, ite_eq_right fourCycle_odd] at h1
@@ -115,7 +116,7 @@ theorem s5_hom_sl4_kills_a5 (φ : Rep K 5 4) (hdet : ∀ g, det (φ g) = 1) :
 /-- It is enough that one odd permutation has a determinant different from `-1`. -/
 theorem s5_kills_a5_of_one_odd (φ : Rep K 5 4) (g₀ : Perm 5) (hg₀ : ¬ Even g₀)
     (hdet : det (φ g₀) ≠ -1) : ∀ g, Even g → φ g = 1 := by
-  rcases s5_dim_four_dichotomy φ with h | h
+  rcases s5_dim_four_dichotomy two five φ with h | h
   · exact h
   · exact absurd (by rw [h g₀, sgn, ite_eq_right hg₀]) hdet
 
@@ -124,7 +125,7 @@ theorem s5_hom_sl4_image (φ : Rep K 5 4) (hdet : ∀ g, det (φ g) = 1) (g : Pe
     φ g = if Even g then 1 else φ (nbr 0) := by
   refine image_of_parity φ (nbr_sq φ 0) (fun i => ?_) g
   have he : ∀ i, Even (nbr 0 * nbr i) := by decide
-  have := s5_hom_sl4_kills_a5 φ hdet _ (he i)
+  have := s5_hom_sl4_kills_a5 two five φ hdet _ (he i)
   rw [φ.map_mul] at this
   rw [← Mat.one_mul (φ (nbr i)), ← nbr_sq φ 0, Mat.mul_assoc, this, Mat.mul_one]
 
@@ -132,18 +133,18 @@ theorem s5_hom_sl4_image (φ : Rep K 5 4) (hdet : ∀ g, det (φ g) = 1) (g : Pe
 theorem s5_not_embeds_sl4 (φ : Rep K 5 4) (hdet : ∀ g, det (φ g) = 1) :
     ¬ ∀ a b, φ a = φ b → a = b := by
   intro h
-  have h1 := s5_hom_sl4_kills_a5 φ hdet fiveCycle fiveCycle_even
+  have h1 := s5_hom_sl4_kills_a5 two five φ hdet fiveCycle fiveCycle_even
   have := congrArg (fun p : Perm 5 => p 0) (h fiveCycle 1 (h1.trans φ.map_one.symm))
   exact absurd this (by decide)
 
 /-- The same for rotations: orthogonal matrices with determinant one. -/
 theorem s5_not_embeds_so4 (φ : Rep K 5 4) (hrot : ∀ g, (φ g)ᵀ * φ g = 1 ∧ det (φ g) = 1) :
     (∀ g, Even g → φ g = 1) ∧ ¬ ∀ a b, φ a = φ b → a = b :=
-  ⟨s5_hom_sl4_kills_a5 φ fun g => (hrot g).2, s5_not_embeds_sl4 φ fun g => (hrot g).2⟩
+  ⟨s5_hom_sl4_kills_a5 two five φ fun g => (hrot g).2, s5_not_embeds_sl4 two five φ fun g => (hrot g).2⟩
 
 /-- Any number of four dimensional blocks of determinant one: all of them forget `A₅` at once. -/
 theorem s5_blocks_kill_a5 {ι : Type} (φ : ι → Rep K 5 4) (hdet : ∀ b g, det (φ b g) = 1)
     (g : Perm 5) (hg : Even g) : ∀ b, φ b g = 1 :=
-  fun b => s5_hom_sl4_kills_a5 (φ b) (hdet b) g hg
+  fun b => s5_hom_sl4_kills_a5 two five (φ b) (hdet b) g hg
 
 end ExactObstructions.Chirality

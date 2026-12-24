@@ -22,6 +22,12 @@ WORKERS = 4
 
 # (name, oracle file, text, replacement, check that must fail)
 PYTHON = [
+    ('sign summand omitted', 'verify_chirality.py', '0, 0, 0, parity(g)', '0, 0, 0, 1', 'characteristic five'),
+    ('wrong quotient relation', 'verify_chirality.py', 'a[i][j] - a[3][j]', 'a[i][j] + a[3][j]', 'characteristic five'),
+    ('wrong determinant modulo three', 'verify_chirality.py', 'det(standard(f)) % 3 == 2', 'det(standard(f)) % 3 == 1', 'characteristic three'),
+    ('cycle vector too long', 'verify_sos_2sat_bridge.py', 'F(36, 65)', 'F(37, 65)', 'rank three cycle'),
+    ('unsigned cycle shift', 'verify_sos_2sat_bridge.py', '(-1 if (i == 0)', '(1 if (i == 0)', 'cycle averaging'),
+    ('missing orientation factor', 'verify_sos_2sat_bridge.py', 'd/(2*sum(weights))', 'd/sum(weights)', 'cycle averaging'),
     ('plus sign in the covariance update', 'verify_schur_eig.py', 'v[i] * v[j] / g for j', '-v[i] * v[j] / g for j', 'separate updates equal'),
     ('noise left out of the gain', 'verify_schur_eig.py', 'prod *= (quad(p, a) + s)', 'prod *= (quad(p, a) + 0)', 'product of 1 + S'),
     ('wrong cumulative gain', 'verify_schur_eig.py', 'Q(2648306, 8281)', 'Q(2648305, 8281)', 'product of 1 + S'),
@@ -53,6 +59,14 @@ PYTHON = [
 
 # (name, Lean file, text, replacement)
 LEAN = [
+    ('wrong discriminant', 'ExactObstructions/Chirality/Boundary.lean', 'det (form K) = 5 :=', 'det (form K) = 4 :='),
+    ('trivial line instead of sign', 'ExactObstructions/Chirality/Boundary.lean', 'border (sgn (Fin 5) g)', 'border 1'),
+    ('wrong quotient vector', 'ExactObstructions/Chirality/Boundary.lean', 'if j = 3 then -1', 'if j = 3 then 1'),
+    ('incorrect bound on repairs', 'ExactObstructions/Sos2Sat/HolderGap.lean', 'dot A D ≤ b * l1 D :=', 'dot A D ≤ b * l1 D / 2 :='),
+    ('wrong Gram minor', 'ExactObstructions/Sos2Sat/HolderGap.lean', '81/4225', '80/4225'),
+    ('wrong cycle cost', 'ExactObstructions/Sos2Sat/HolderGap.lean', 'cycleCost gram5 = 1/2', 'cycleCost gram5 = 1/3'),
+    ('overstated gap', 'ExactObstructions/Sos2Sat/HolderGap.lean', 'blockPSD X → L ≤ cost X) → (m : Rat)/2', 'blockPSD X → L ≤ cost X) → (m : Rat)'),
+
     ('covariance update with a plus sign', 'ExactObstructions/SchurEig/ChainRule.lean', '  S - scale (quad S a + s)⁻¹ (outer (S.app a) (S.app a))', '  S + scale (quad S a + s)⁻¹ (outer (S.app a) (S.app a))'),
     ('permanent instead of determinant', 'ExactObstructions/ExactMatrix/Det.lean', 'if j % 2 = 0 then 1 else -1', 'if j % 2 = 0 then 1 else 1'),
     ('wrong cumulative gain', 'ExactObstructions/SchurEig/Witness.lean', 'theorem gains_value : gains model.XX (model.cond inverse) probes noise = 2648306 / 8281', 'theorem gains_value : gains model.XX (model.cond inverse) probes noise = 2648305 / 8281'),

@@ -46,6 +46,15 @@ section
 #print axioms Chirality.frobenius_det
 #print axioms Chirality.s5_hom_sl4_kills_a5
 #print axioms Chirality.four_versus_five
+#print axioms Chirality.gf3_survives
+#print axioms Chirality.gf2_breaks
+#print axioms Chirality.ModFive.gf5_breaks
+#print axioms Chirality.rotation_needs_root
+#print axioms Chirality.isometry_iff
+#print axioms Sos2Sat.Holder.elliptope
+#print axioms Sos2Sat.Holder.reynolds
+#print axioms Sos2Sat.c5_rank_three
+#print axioms Sos2Sat.c5_gap
 #print axioms Sos2Sat.unsat
 #print axioms Sos2Sat.linf_bound
 #print axioms Sos2Sat.frobenius_bound

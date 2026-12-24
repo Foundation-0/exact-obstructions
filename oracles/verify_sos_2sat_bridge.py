@@ -166,6 +166,42 @@ def sharp_t(c):
 # ---------------------------------------------------------------- parts
 
 
+def cycle_gap(edges, z, r):
+    # Five unit vectors, given as the columns of a three by five matrix.
+    rows = [[F(1), F(4, 5), F(7, 25), F(-44, 125), F(-4, 5)],
+            [F(0), F(3, 5), F(24, 25), F(117, 125), F(36, 65)],
+            [F(0), F(0), F(0), F(0), F(3, 13)]]
+    x = gram([(F(1), row) for row in rows], 5)
+    cost = sum((1 - s*x[i][j])/2 for i, j, s in edges)
+    check("rank three cycle", is_psd(x) and all(x[i][i] == 1 for i in range(5))
+          and all(s*x[i][j] == F(4, 5) for i, j, s in edges)
+          and (rows[0][0]*rows[1][1]*rows[2][4])**2 == F(81, 4225)
+          and cost == F(1, 2) and least(5, edges) == 1
+          and sum(z[i][j]*x[i][j] for i in range(5) for j in range(5)) == F(23, 81))
+
+    h = signs(5, edges)
+    target = [[r*s for s in row] for row in h]
+    orbit = [z]
+    for _ in range(4):
+        a = orbit[-1]
+        orbit.append([[a[i-1][j-1] * (-1 if (i == 0) != (j == 0) else 1)
+                       for j in range(5)] for i in range(5)])
+    avg = [[sum(a[i][j] for a in orbit)/5 for j in range(5)] for i in range(5)]
+
+    def bounds(a):
+        d = -pairing(a, target)
+        weights = [abs(a[i][j]) for i, j, _ in edges]
+        return d/(2*max(weights)), d*d/(4*sum(w*w for w in weights)), d/(2*sum(weights))
+
+    check("cycle averaging", all(supported(a, h) and is_psd(a)
+          and pairing(a, target) == F(-55, 81) for a in orbit + [avg])
+          and bounds(z) == (F(11, 96), F(121, 43848), F(11, 468))
+          and bounds(avg) == (F(55, 468), F(605, 219024), F(11, 468)))
+    changes = [abs(x[i][j] - target[i][j]) for i, j, _ in edges]
+    check("continuous repair", all(b <= actual for b, actual in zip(bounds(avg),
+          (sum(changes), sum(t*t for t in changes), max(changes)))))
+
+
 def part_transfers():
     q = F(3, 4)
     c4 = [(0, 1, 1), (1, 2, 1), (2, 3, 1), (0, 3, -1)]
@@ -177,6 +213,7 @@ def part_transfers():
     z5 = gram([(4 * r * r - 1, [F(1), -2 * r, F(1), F(0), F(0)]),
                (F(1), [F(1), F(0), -(4 * r * r - 1), 2 * r, F(0)]),
                (2 * r, [F(1), F(0), F(0), F(-1), 2 * r])], 5)
+    cycle_gap(c5, z5, r)
     s5 = certify("C5", 5, c5, z5, 1)
     check("C5 values", (s5["ip"], s5["ratio"]) == (F(-445, 81), F(7921, 21924)))
     k3 = [[0, 1, -1], [-1, 0, 1], [1, -1, 0]]

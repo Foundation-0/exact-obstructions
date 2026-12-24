@@ -4,3 +4,4 @@ import ExactObstructions.Chirality.Perm
 import ExactObstructions.Chirality.Obstruction
 import ExactObstructions.Chirality.Embeddings
 import ExactObstructions.Chirality.GoldenField
+import ExactObstructions.Chirality.Boundary

@@ -1,6 +1,6 @@
 # exact-obstructions
 
-Exact proofs that certain things cannot happen, checked by Lean 4 with no outside library. Every number is a rational number and every proof is checked by the Lean kernel. Small Python programs recompute the same facts by a different route.
+Exact proofs that certain things cannot happen, checked by Lean 4 with no outside library. The calculations use rational numbers, finite fields and the field obtained by adjoining √5 to the rationals. Small Python programs recompute the same facts by a different route.
 
 The library has four parts:
 
@@ -8,7 +8,7 @@ The library has four parts:
 |---|---|
 | `ExactObstructions.ExactMatrix` | Sums, matrices and determinants of any size, shared by the other three |
 | `ExactObstructions.SchurEig` | How to choose a measurement when only part of the unknown matters, and how the scores of a sequence of measurements multiply |
-| `ExactObstructions.Chirality` | The 120 reorderings of five objects cannot act by four by four matrices of determinant one without the 60 even ones acting trivially |
+| `ExactObstructions.Chirality` | For actions on four coordinates with determinant one, all even permutations of five objects act trivially except possibly in characteristics 2 and 5 |
 | `ExactObstructions.Sos2Sat` | A sum of squares certificate that a signed 2-SAT instance cannot be satisfied, two bounds on how many constraints must fail, and the exact best constant `8` |
 
 ## Signed 2-SAT certificates (`Sos2Sat/`)
@@ -59,9 +59,23 @@ Write `k*` for the least number of frustrated edges over all `2^n` choices.
 
 The certificates for the two cycles and the six vertex graph come from partial correlation matrices that cannot be completed, proved in [Foundation-0/quotient-lp-bounds#29](https://github.com/Foundation-0/quotient-lp-bounds/pull/29). They carry over to signed 2-SAT without change.
 
+### Moving from signs to correlations
+
+Allow a positive semidefinite matrix `X` with ones on the diagonal in place of `x xᵀ`. This set is called the elliptope. Let `D = X - M` on the entries we can change and let `A` contain the certificate weights there. Count both orientations. If the original pairing is `-g ≤ 0`, then `g ≤ ⟨A,D⟩`. Hölder’s inequality gives three bounds in `Holder.repair`.
+
+```
+g ≤ ‖A‖∞ ‖D‖₁       g ≤ ‖A‖₁ ‖D‖∞       g² ≤ ‖A‖₂² ‖D‖₂²
+```
+
+`Holder.elliptope` proves this for any sum of squares certificate that vanishes on hidden entries. Averaging over symmetries keeps the same lower bound on the pairing and can only decrease the norms of the certificate (`Holder.average_pairing`, `Holder.reynolds`).
+
+On the five cycle, five rational unit vectors in three dimensions give a Gram matrix of rank three. Each signed edge correlation is `4/5`, so the cost is `5(1 - 4/5)/2 = 1/2` (`c5_rank_three`). This is a feasible value. Every assignment of signs costs at least one, and all positive signs attain one.
+
+On `m` disjoint copies the integer minimum is `m`. The block diagonal Gram matrix costs `m/2`. Every lower bound valid on the elliptope therefore misses the integer minimum by at least `m/2` (`c5_gap`). This includes quadratic sum of squares certificates. Higher degree relaxations can impose further constraints.
+
 ## Measurements (`SchurEig/`) and five objects (`Chirality/`)
 
-These two parts were first proved in [Foundation-0/math0#323](https://github.com/Foundation-0/math0/pull/323). They are copied here with new module names and unchanged proofs.
+The original measurement and characteristic zero proofs come from [Foundation-0/math0#323](https://github.com/Foundation-0/math0/pull/323).
 
 **Measuring for a purpose.** Several sensors give noisy readings, and only a target `Y` matters. A *probe* is a weighted sum of the sensors, and its *score* is the strength of `Y` in the reading divided by the strength of everything else.
 
@@ -69,9 +83,18 @@ These two parts were first proved in [Foundation-0/math0#323](https://github.com
 
 `Nuisance.lean` solves a two sensor model with a strong shared disturbance in closed form (`best_score`, `best_is_max`) and shows that the loudest reading or the most correlated sensor can be worse by a factor of `1002001/2001`. `NoiseMismatch.lean` gives the exact loss when the noise level is guessed wrong, and `Minimax.lean` gives the best guaranteed score when one correlation was never measured.
 
-**Five objects in four dimensions.** `s5_hom_sl4_kills_a5`: let `K` be any field of characteristic zero. If `φ` maps the permutations of five letters to invertible four by four matrices over `K`, respects products, and every image has determinant one, then every even permutation maps to the identity.
+### Five objects in four dimensions
 
-No invariant form and no list of representations is assumed. The key step `frobenius_det` shows that four by four matrices with `C⁵ = I`, `F⁴ = I`, `F C = C² F` and `C ≠ I` have `det F = -1`. `stdRep_facts` gives an explicit faithful action over the rationals that preserves the form `I + J` (`J` is all ones), and `four_versus_five` puts it next to the rotations in five dimensions.
+Assume that 2 and 5 are nonzero in the field. Every action of `S₅` by four by four matrices of determinant one sends every even permutation to the identity (`s5_hom_sl4_kills_a5`).
+
+The determinant step uses only the subgroup of 20 permutations generated by `C(x) = x + 1` and `F(x) = 2x` modulo 5. The relations `C⁵ = I`, `F⁴ = I` and `FC = C²F` force `det F = -1` whenever `C ≠ I` (`frobenius_det`). Over the field of three elements this gives `det F = 2 ≠ 1` (`gf3_survives`).
+
+* Modulo 2, the two signs coincide. The standard action separates all 120 permutations with determinant one (`gf2_breaks`).
+* Modulo 5, the constant vectors form the kernel of the Gram matrix. Taking the quotient leaves three coordinates. A fourth coordinate carrying the sign restores determinant one and all 120 images remain distinct (`ModFive.gf5_breaks`).
+
+The same number 5 appears over the rationals. The standard basis of differences has Gram matrix `I + J`, with `J` all ones, and determinant 5 (`det_form`). Every form preserved by the even permutations is a scalar multiple of this one (`invariant_form`).
+
+A change of coordinates making this action a rotation action would give `det(T)² = 5c⁴` for a nonzero scalar `c`. This requires √5 (`rotation_needs_root`). Adjoining √5 suffices (`isometry_iff`, `four_versus_five`).
 
 ## Check it yourself
 
@@ -89,9 +112,9 @@ python3 -I -B oracles/faults.py python
 python3 -I -B oracles/faults.py lean
 ```
 
-`Audit.lean` reads every declaration from the compiled files and fails if one uses an axiom other than `propext`, `Classical.choice` and `Quot.sound`. It counts 397 theorems: 101 in `ExactMatrix`, 124 in `SchurEig`, 82 in `Chirality` and 90 in `Sos2Sat` (proof fields and instances included). There is no `sorry` and no `native_decide`.
+`Audit.lean` reads every declaration from the compiled files and fails if one uses an axiom other than `propext`, `Classical.choice` and `Quot.sound`. It counts 429 theorems, including 101 in `ExactMatrix`, 124 in `SchurEig`, 98 in `Chirality` and 106 in `Sos2Sat` (proof fields and instances included). There is no `sorry` and no `native_decide`.
 
-The three oracles run 30, 9 and 81 exact checks and print the same output under `python3 -I -B`, `-I -O -B` and `-I -B -W error`. `oracles/faults.py` plants 58 mistakes one at a time (27 in the Python files, 31 in the Lean files, 18 of them in the 2-SAT part) and confirms that each one is rejected.
+The three oracles run 30, 14 and 84 exact checks and print the same output under `python3 -I -B`, `-I -O -B` and `-I -B -W error`. `oracles/faults.py` plants 71 mistakes one at a time (33 in the Python files and 38 in the Lean files) and confirms that each one is rejected.
 
 ## Scope and earlier work
 
@@ -101,9 +124,9 @@ The two bounds, the strict inequality and the book family are elementary consequ
 
 For the measurement results, choosing measurements by such scores goes back to Lindley (1956), Kiefer (1959) and Elfving (1952), surveyed by Chaloner and Verdinelli (1995). The update formulas are due to Sherman, Morrison and Woodbury (1950).
 
-The obstruction for five objects also follows from the character theory of Frobenius and Schur: the four dimensional irreducible representations of `S₅` have determinant `-1` on a transposition.
+Over the complex numbers the obstruction also follows from the character theory of Frobenius and Schur. The four dimensional irreducible representations of `S₅` have determinant `-1` on a transposition.
 
-Not covered: real numbers, logarithms and probability are not formalized; the obstruction is not proved in positive characteristic; the bounds are stated for one certificate at a time, not for the best certificate.
+The measurement and repair bounds use rational arithmetic. The proofs leave real analysis, logarithms and probability outside their scope.
 
 ## License
 

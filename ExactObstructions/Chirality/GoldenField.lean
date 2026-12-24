@@ -209,7 +209,7 @@ theorem four_versus_five :
       ∀ a b, φ a = φ b → a = b) ∧
     (∀ φ : Rep Golden 5 4, (∀ g, (φ g)ᵀ * φ g = 1 ∧ det (φ g) = 1) → ∀ g, Even g → φ g = 1) ∧
     (∃ φ : Rep Golden 5 5, (∀ g, (φ g)ᵀ * φ g = 1 ∧ det (φ g) = 1) ∧ ∀ a b, φ a = φ b → a = b) := by
-  refine ⟨?_, fun φ h => (s5_not_embeds_so4 φ h).1,
+  refine ⟨?_, fun φ h => (s5_not_embeds_so4 (by grind) (by grind) φ h).1,
     signedRep Golden, signedRep_rotation, fun _ _ => signedRep_injective⟩
   obtain ⟨φ, h1, h2, h3⟩ := s5_in_o4 Golden.root5_sq
   exact ⟨φ, h1, fun g hg => by rw [h2, sgn, ite_eq_left hg], h3⟩
