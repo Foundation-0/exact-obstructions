@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Checksums
+        run: sha256sum -c SHA256SUMS
+      - name: Build with warnings as errors
+        run: lake build --wfail
+      - name: Axiom audit
+        run: lake env lean Audit.lean
+      - name: Independent kernel check
+        run: |
+          for m in ExactObstructions.ExactMatrix ExactObstructions.SchurEig ExactObstructions.Chirality ExactObstructions.Sos2Sat; do
+            lake env leanchecker --fresh "$m" < /dev/null
+          done
+
+  oracles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Three modes, identical output
+        run: |
+          for f in oracles/verify_*.py; do
+            python3 -I -B "$f" > a.txt
+            python3 -I -O -B "$f" > b.txt
+            python3 -I -B -W error "$f" > c.txt
+            cmp a.txt b.txt
+            cmp a.txt c.txt
+            tail -n 1 a.txt
+          done
+      - name: No bare asserts, no bytecode
+        run: |
+          ! grep -nE '^\s*assert ' oracles/*.py
+          test -z "$(find . -name __pycache__)"
+      - name: Planted mistakes in the Python files
+        run: python3 -I -B oracles/faults.py python
